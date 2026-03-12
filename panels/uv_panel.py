@@ -1,24 +1,24 @@
 import bpy
-from bpy.types import Panel, Operator
+from bpy.types import Operator, Panel
 
-from ..utils import (
-    get_selected_face_count,
-    get_texture_node_from_material,
-    find_material_with_image,
-    get_principled_bsdf_from_material,
-    is_texture_alpha_connected,
-    is_level_design_workspace,
-)
-from ..operators.grid_tools import get_unit_label
 from ..handlers import (
     get_active_image,
-    get_previous_image,
-    get_multi_face_mode,
-    is_multi_face_unset_scale,
-    is_multi_face_unset_rotation,
-    is_multi_face_unset_offset,
-    get_selected_faces_share_image,
     get_all_selected_hotspot,
+    get_multi_face_mode,
+    get_previous_image,
+    get_selected_faces_share_image,
+    is_multi_face_unset_offset,
+    is_multi_face_unset_rotation,
+    is_multi_face_unset_scale,
+)
+from ..operators.grid_tools import get_unit_label
+from ..utils import (
+    find_material_with_image,
+    get_principled_bsdf_from_material,
+    get_selected_face_count,
+    get_texture_node_from_material,
+    is_level_design_workspace,
+    is_texture_alpha_connected,
 )
 
 
@@ -47,17 +47,14 @@ class LEVELDESIGN_PT_grid_panel(Panel):
 
         box = layout.box()
         if label:
-            box.label(
-                text=f"Grid Size: {anvil_scale}  ({label})  [ / ]", icon='GRID'
-            )
+            box.label(text=f"Grid Size: {anvil_scale}  ({label})  [ / ]", icon='GRID')
         else:
-            box.label(
-                text=f"Grid Size: {anvil_scale}  [ / ]", icon='GRID'
-            )
+            box.label(text=f"Grid Size: {anvil_scale}  [ / ]", icon='GRID')
 
 
 class LEVELDESIGN_OT_set_active_render_uv(Operator):
     """Set the active render UV map"""
+
     bl_idname = "leveldesign.set_active_render_uv"
     bl_label = "Set Active Render UV"
     bl_options = {'INTERNAL'}
@@ -71,10 +68,11 @@ class LEVELDESIGN_OT_set_active_render_uv(Operator):
 
         me = obj.data
         for uv_map in me.uv_layers:
-            uv_map.active_render = (uv_map.name == self.uv_name)
+            uv_map.active_render = uv_map.name == self.uv_name
 
         # Sync settings now that we're in an operator context (writing allowed)
         from ..utils import sync_uv_map_settings
+
         sync_uv_map_settings(obj)
 
         return {'FINISHED'}
@@ -82,6 +80,7 @@ class LEVELDESIGN_OT_set_active_render_uv(Operator):
 
 class LEVELDESIGN_OT_toggle_uv_lock(Operator):
     """Toggle UV map lock (sticker mode)"""
+
     bl_idname = "leveldesign.toggle_uv_lock"
     bl_label = "Toggle UV Lock"
     bl_options = {'INTERNAL'}
@@ -94,6 +93,7 @@ class LEVELDESIGN_OT_toggle_uv_lock(Operator):
             return {'CANCELLED'}
 
         from ..utils import sync_uv_map_settings
+
         sync_uv_map_settings(obj)
 
         for setting in obj.anvil_uv_map_settings:
@@ -158,7 +158,9 @@ class LEVELDESIGN_PT_uv_lock_panel(Panel):
             op = icon_sub.operator(
                 "leveldesign.set_active_render_uv",
                 text="",
-                icon='RESTRICT_RENDER_OFF' if uv_map.active_render else 'RESTRICT_RENDER_ON',
+                icon='RESTRICT_RENDER_OFF'
+                if uv_map.active_render
+                else 'RESTRICT_RENDER_ON',
                 depress=uv_map.active_render,
             )
             op.uv_name = uv_map.name
@@ -195,8 +197,9 @@ class LEVELDESIGN_PT_uv_settings_panel(Panel):
     def draw(self, context):
         layout = self.layout
         props = context.scene.level_design_props
-        in_face_mode = (context.mode == 'EDIT_MESH' and
-                        context.tool_settings.mesh_select_mode[2])
+        in_face_mode = (
+            context.mode == 'EDIT_MESH' and context.tool_settings.mesh_select_mode[2]
+        )
         has_selection = in_face_mode and get_selected_face_count(context) > 0
         multi_face = has_selection and get_multi_face_mode()
         all_hotspot = has_selection and get_all_selected_hotspot()
@@ -205,10 +208,8 @@ class LEVELDESIGN_PT_uv_settings_panel(Panel):
         obj = context.object
         if obj and obj.type == 'MESH':
             s = obj.scale
-            obj_non_uniform = (abs(s.x - s.y) > 1e-4
-                               or abs(s.x - s.z) > 1e-4)
-            uv_non_uniform = abs(props.texture_scale_u
-                                 - props.texture_scale_v) > 1e-4
+            obj_non_uniform = abs(s.x - s.y) > 1e-4 or abs(s.x - s.z) > 1e-4
+            uv_non_uniform = abs(props.texture_scale_u - props.texture_scale_v) > 1e-4
             if obj_non_uniform and uv_non_uniform:
                 col_warn = layout.column(align=True)
                 col_warn.label(
@@ -358,8 +359,9 @@ class LEVELDESIGN_PT_texture_preview_panel(Panel):
 
         layout = self.layout
 
-        in_face_mode = (context.mode == 'EDIT_MESH' and
-                        context.tool_settings.mesh_select_mode[2])
+        in_face_mode = (
+            context.mode == 'EDIT_MESH' and context.tool_settings.mesh_select_mode[2]
+        )
         image = get_active_image() if in_face_mode else None
         multi_face = in_face_mode and get_multi_face_mode()
 
@@ -429,9 +431,7 @@ class LEVELDESIGN_PT_texture_preview_panel(Panel):
                 row.operator(
                     "leveldesign.toggle_texture_alpha",
                     text="Texture as Alpha",
-                    icon=(
-                        'CHECKBOX_HLT' if alpha_connected else 'CHECKBOX_DEHLT'
-                    ),
+                    icon=('CHECKBOX_HLT' if alpha_connected else 'CHECKBOX_DEHLT'),
                     depress=alpha_connected,
                 )
             else:
@@ -441,18 +441,14 @@ class LEVELDESIGN_PT_texture_preview_panel(Panel):
             # Roughness slider
             row = layout.row()
             if bsdf:
-                row.prop(
-                    bsdf.inputs["Roughness"], "default_value", text="Roughness"
-                )
+                row.prop(bsdf.inputs["Roughness"], "default_value", text="Roughness")
             else:
                 row.enabled = False
                 row.label(text="Roughness: No material")
 
             # Fix alpha bleed button
             layout.separator()
-            layout.operator(
-                "leveldesign.fix_alpha_bleed", icon='IMAGE_RGB_ALPHA'
-            )
+            layout.operator("leveldesign.fix_alpha_bleed", icon='IMAGE_RGB_ALPHA')
         else:
             prev_image = get_previous_image()
             if prev_image:
@@ -558,14 +554,129 @@ class LEVELDESIGN_PT_default_material_settings_panel(Panel):
         layout.prop(props, "default_roughness")
 
 
-class LEVELDESIGN_PT_export_panel(Panel):
-    """Export Panel"""
+class LEVELDESIGN_PT_level_export_panel(Panel):
+    """Level Export Panel — export meshes + lights + sidecar JSON"""
 
-    bl_label = "Export"
+    bl_label = "Level Export"
+    bl_idname = "LEVELDESIGN_PT_level_export_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Anvil (Export)'
+
+    @classmethod
+    def poll(cls, context):
+        return is_level_design_workspace()
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.scene.level_design_props
+
+        # Level export buttons
+        layout.operator(
+            "leveldesign.export_level", icon='EXPORT', text="Export Level..."
+        )
+
+        has_last_level_export = props.last_level_export_filepath != ""
+
+        col = layout.column()
+        col.enabled = has_last_level_export
+        col.operator(
+            "leveldesign.export_level_quick",
+            icon='FILE_REFRESH',
+            text="Quick Re-Export Level",
+        )
+
+        if has_last_level_export:
+            import os
+
+            filename = os.path.basename(props.last_level_export_filepath)
+            box = layout.box()
+            box.label(text=f"Last: {filename}", icon='FILE')
+            box.label(text=f"Format: {props.last_level_export_format}")
+            box.label(text=f"Scale: {props.last_level_export_scale:.3f}")
+
+
+class LEVELDESIGN_PT_level_export_light_settings(Panel):
+    """Light conversion settings for level export sidecar"""
+
+    bl_label = "Light Export Settings"
+    bl_idname = "LEVELDESIGN_PT_level_export_light_settings"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Anvil (Export)'
+    bl_parent_id = "LEVELDESIGN_PT_level_export_panel"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_level_design_workspace()
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.scene.level_design_props
+
+        layout.prop(props, "light_range_factor")
+        layout.prop(props, "light_energy_factor")
+
+        # Per-light range override for the active object
+        obj = context.active_object
+        if obj and obj.type == 'LIGHT':
+            layout.separator()
+            layout.label(text=f"Active Light: {obj.name}", icon='LIGHT')
+            layout.prop(obj, "anvil_light_range", text="Range Override")
+
+
+class LEVELDESIGN_PT_level_export_collision(Panel):
+    """Per-object collision settings for level export"""
+
+    bl_label = "Collision"
+    bl_idname = "LEVELDESIGN_PT_level_export_collision"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Anvil (Export)'
+    bl_parent_id = "LEVELDESIGN_PT_level_export_panel"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_level_design_workspace()
+
+    def draw(self, context):
+        layout = self.layout
+        obj = context.active_object
+
+        if obj and obj.type == 'MESH':
+            layout.label(text=f"Object: {obj.name}", icon='MESH_DATA')
+
+            col_children = [
+                child
+                for child in obj.children
+                if child.type == 'MESH' and child.name.endswith("-col")
+            ]
+
+            if col_children:
+                layout.label(text="Collision: Convex", icon='MESH_ICOSPHERE')
+                box = layout.box()
+                for child in col_children:
+                    box.label(text=child.name, icon='OUTLINER_OB_MESH')
+            else:
+                layout.label(text="Collision: Trimesh (auto)", icon='MESH_GRID')
+
+            layout.separator()
+            layout.label(text="Add -col child meshes for convex collision", icon='INFO')
+        else:
+            layout.label(text="Select a mesh object", icon='INFO')
+
+
+class LEVELDESIGN_PT_export_panel(Panel):
+    """GLB Scaled Export Panel (legacy)"""
+
+    bl_label = "GLB Scaled Export"
     bl_idname = "LEVELDESIGN_PT_export_panel"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = 'Anvil (Export)'
+    bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
     def poll(cls, context):
@@ -641,6 +752,9 @@ classes = (
     LEVELDESIGN_PT_texture_preview_panel,
     LEVELDESIGN_PT_texture_settings_panel,
     LEVELDESIGN_PT_default_material_settings_panel,
+    LEVELDESIGN_PT_level_export_panel,
+    LEVELDESIGN_PT_level_export_light_settings,
+    LEVELDESIGN_PT_level_export_collision,
     LEVELDESIGN_PT_export_panel,
     LEVELDESIGN_OT_toggle_debug_logging,
     LEVELDESIGN_PT_debug_panel,

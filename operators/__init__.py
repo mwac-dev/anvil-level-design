@@ -4,6 +4,7 @@ from . import grid_tools
 from . import walk_navigation
 from . import ortho_navigation
 from . import glb_export
+from . import level_export
 from . import material_tools
 from . import pixels_per_meter
 from . import modal_draw
@@ -21,6 +22,7 @@ def register():
     walk_navigation.register()
     ortho_navigation.register()
     glb_export.register()
+    level_export.register()
     material_tools.register()
     pixels_per_meter.register()
     modal_draw.register()
@@ -40,6 +42,7 @@ def unregister():
     modal_draw.unregister()
     pixels_per_meter.unregister()
     material_tools.unregister()
+    level_export.unregister()
     glb_export.unregister()
     ortho_navigation.unregister()
     walk_navigation.unregister()

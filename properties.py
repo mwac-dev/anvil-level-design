@@ -1,9 +1,17 @@
-import bpy
-import bmesh
 import math
 import time
-from bpy.props import BoolProperty, FloatProperty, IntProperty, PointerProperty, StringProperty, EnumProperty, CollectionProperty
 
+import bmesh
+import bpy
+from bpy.props import (
+    BoolProperty,
+    CollectionProperty,
+    EnumProperty,
+    FloatProperty,
+    IntProperty,
+    PointerProperty,
+    StringProperty,
+)
 
 # Flag to prevent recursive updates
 _updating_from_selection = False
@@ -44,11 +52,13 @@ def sync_scale_tracking(context):
 def update_uv_map_lock(self, context):
     """Called when a per-UV-map lock is toggled"""
     from .handlers import cache_face_data
+
     cache_face_data(context)
 
 
 class AnvilUVMapSettings(bpy.types.PropertyGroup):
     """Per-UV-map settings (lock state)"""
+
     locked: BoolProperty(
         name="Locked",
         description="Lock this UV map to geometry (sticker mode)",
@@ -57,8 +67,9 @@ class AnvilUVMapSettings(bpy.types.PropertyGroup):
     )
 
 
-def apply_uv_to_face(face, uv_layer, scale_u, scale_v, rotation_deg, offset_x, offset_y,
-                     mat, ppm, me):
+def apply_uv_to_face(
+    face, uv_layer, scale_u, scale_v, rotation_deg, offset_x, offset_y, mat, ppm, me
+):
     """Apply UV coordinates to a single face from scratch with given parameters.
 
     This is the low-level function that does the actual UV projection.
@@ -142,6 +153,7 @@ def apply_scale_to_selected_faces(context):
     bm = bmesh.from_edit_mesh(me)
 
     from .utils import get_render_active_uv_layer
+
     uv_layer = get_render_active_uv_layer(bm, me)
     if uv_layer is None:
         return
@@ -168,11 +180,24 @@ def apply_scale_to_selected_faces(context):
         if current is None:
             continue
 
-        mat = me.materials[face.material_index] if face.material_index < len(me.materials) else None
+        mat = (
+            me.materials[face.material_index]
+            if face.material_index < len(me.materials)
+            else None
+        )
         # Apply new scale, but keep this face's rotation and offset
-        apply_uv_to_face(face, uv_layer, new_scale_u, new_scale_v,
-                         current['rotation'], current['offset_x'], current['offset_y'],
-                         mat, ppm, me)
+        apply_uv_to_face(
+            face,
+            uv_layer,
+            new_scale_u,
+            new_scale_v,
+            current['rotation'],
+            current['offset_x'],
+            current['offset_y'],
+            mat,
+            ppm,
+            me,
+        )
         cache_single_face(face, bm, ppm, me)
 
 
@@ -189,6 +214,7 @@ def apply_rotation_to_selected_faces(context):
     bm = bmesh.from_edit_mesh(me)
 
     from .utils import get_render_active_uv_layer
+
     uv_layer = get_render_active_uv_layer(bm, me)
     if uv_layer is None:
         return
@@ -214,11 +240,24 @@ def apply_rotation_to_selected_faces(context):
         if current is None:
             continue
 
-        mat = me.materials[face.material_index] if face.material_index < len(me.materials) else None
+        mat = (
+            me.materials[face.material_index]
+            if face.material_index < len(me.materials)
+            else None
+        )
         # Apply new rotation, but keep this face's scale and offset
-        apply_uv_to_face(face, uv_layer, current['scale_u'], current['scale_v'],
-                         new_rotation, current['offset_x'], current['offset_y'],
-                         mat, ppm, me)
+        apply_uv_to_face(
+            face,
+            uv_layer,
+            current['scale_u'],
+            current['scale_v'],
+            new_rotation,
+            current['offset_x'],
+            current['offset_y'],
+            mat,
+            ppm,
+            me,
+        )
         cache_single_face(face, bm, ppm, me)
 
 
@@ -235,6 +274,7 @@ def apply_offset_to_selected_faces(context):
     bm = bmesh.from_edit_mesh(me)
 
     from .utils import get_render_active_uv_layer
+
     uv_layer = get_render_active_uv_layer(bm, me)
     if uv_layer is None:
         return
@@ -261,11 +301,24 @@ def apply_offset_to_selected_faces(context):
         if current is None:
             continue
 
-        mat = me.materials[face.material_index] if face.material_index < len(me.materials) else None
+        mat = (
+            me.materials[face.material_index]
+            if face.material_index < len(me.materials)
+            else None
+        )
         # Apply new offset, but keep this face's scale and rotation
-        apply_uv_to_face(face, uv_layer, current['scale_u'], current['scale_v'],
-                         current['rotation'], new_offset_x, new_offset_y,
-                         mat, ppm, me)
+        apply_uv_to_face(
+            face,
+            uv_layer,
+            current['scale_u'],
+            current['scale_v'],
+            current['rotation'],
+            new_offset_x,
+            new_offset_y,
+            mat,
+            ppm,
+            me,
+        )
         cache_single_face(face, bm, ppm, me)
 
 
@@ -277,6 +330,7 @@ def update_texture_scale(self, context):
         return
 
     from .handlers import mark_multi_face_set_scale
+
     mark_multi_face_set_scale()
 
     # Push undo if this is a new edit session (not mid-drag)
@@ -316,6 +370,7 @@ def update_texture_rotation(self, context):
         return
 
     from .handlers import mark_multi_face_set_rotation
+
     mark_multi_face_set_rotation()
 
     # Push undo if this is a new edit session (not mid-drag)
@@ -345,6 +400,7 @@ def update_texture_offset(self, context):
         return
 
     from .handlers import mark_multi_face_set_offset
+
     mark_multi_face_set_offset()
 
     # Push undo if this is a new edit session (not mid-drag)
@@ -469,8 +525,16 @@ class LevelDesignProperties(bpy.types.PropertyGroup):
         name="Seam Mode",
         description="How to handle seams after hotspot mapping",
         items=[
-            ('MAINTAIN_USER', "Maintain User Seams", "Remember seams before hotspotting and restore them after"),
-            ('DISPLAY_ALL', "Display All Seams", "Keep existing seams and add seams around single quad islands"),
+            (
+                'MAINTAIN_USER',
+                "Maintain User Seams",
+                "Remember seams before hotspotting and restore them after",
+            ),
+            (
+                'DISPLAY_ALL',
+                "Display All Seams",
+                "Keep existing seams and add seams around single quad islands",
+            ),
             ('CLEAR_ALL', "Clear All Seams", "Clear all seams after hotspotting"),
         ],
         default='CLEAR_ALL',
@@ -559,6 +623,96 @@ class LevelDesignProperties(bpy.types.PropertyGroup):
         max=100000.0,
     )
 
+    # === Level Export Properties ===
+    project_path: StringProperty(
+        name="Project Path",
+        description="Root directory of the game project (e.g. Godot project folder)",
+        default="",
+        subtype='DIR_PATH',
+    )
+
+    light_range_factor: FloatProperty(
+        name="Light Range Factor",
+        description="Multiplier for light range values in the sidecar (Blender range × factor = engine range)",
+        default=1.0,
+        min=0.001,
+        max=100.0,
+    )
+
+    light_energy_factor: FloatProperty(
+        name="Light Energy Factor",
+        description="Multiplier for light energy values in the sidecar (Blender energy × factor = engine energy)",
+        default=1.0,
+        min=0.001,
+        max=100.0,
+    )
+
+    show_entity_links: BoolProperty(
+        name="Show Entity Links",
+        description="Draw debug lines between linked entities in the viewport",
+        default=True,
+    )
+
+    # === Level Export Last-Used Settings ===
+    last_level_export_filepath: StringProperty(
+        name="Last Level Export Path",
+        description="Path of the last level export",
+        default="",
+        subtype='FILE_PATH',
+    )
+
+    last_level_export_format: EnumProperty(
+        name="Last Level Export Format",
+        items=[
+            ('FBX', "FBX (.fbx)", ""),
+            ('GLB', "GLB (.glb)", ""),
+            ('GLTF_SEPARATE', "GLTF + Bin + Textures", ""),
+        ],
+        default='GLB',
+    )
+
+    last_level_export_scale: FloatProperty(
+        name="Last Level Export Scale",
+        description="Scale used in last level export",
+        default=1.0,
+        min=0.001,
+        max=1000.0,
+    )
+
+    last_level_export_textures: BoolProperty(
+        name="Last Level Export Textures",
+        default=True,
+    )
+
+    last_level_export_normals: BoolProperty(
+        name="Last Level Export Normals",
+        default=True,
+    )
+
+    last_level_export_lights: BoolProperty(
+        name="Last Export Lights",
+        default=False,
+    )
+
+    last_level_export_apply_modifiers: BoolProperty(
+        name="Last Level Export Apply Modifiers",
+        default=True,
+    )
+
+    last_level_export_light_range_factor: FloatProperty(
+        name="Last Level Export Light Range Factor",
+        default=1.0,
+        min=0.001,
+        max=100.0,
+    )
+
+    last_level_export_light_energy_factor: FloatProperty(
+        name="Last Level Export Light Energy Factor",
+        default=1.0,
+        min=0.001,
+        max=100.0,
+    )
+
 
 def register():
     bpy.utils.register_class(AnvilUVMapSettings)
@@ -585,8 +739,18 @@ def register():
         subtype='FACTOR',
     )
 
+    # Per-light range override
+    bpy.types.Object.anvil_light_range = FloatProperty(
+        name="Light Range",
+        description="Override light range for level export (0 = use Blender's light settings)",
+        default=0.0,
+        min=0.0,
+        soft_max=1000.0,
+    )
+
 
 def unregister():
+    del bpy.types.Object.anvil_light_range
     del bpy.types.Object.anvil_hotspot_size_weight
     del bpy.types.Object.anvil_allow_combined_faces
     del bpy.types.Object.anvil_uv_map_settings

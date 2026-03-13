@@ -28,7 +28,7 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
         'GLTF_SEPARATE': '.gltf',
     }
 
-    # Formats that embed textures — default export_textures to False
+    # Formats that embed textures - default export_textures to False
     # since the Godot importer resolves them from textures_dir instead.
     _FORMATS_EMBED_TEXTURES = {'FBX', 'GLB'}
 
@@ -51,11 +51,11 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
     export_format: EnumProperty(
         name="Format",
         items=[
-            ('FBX', "FBX (.fbx)", "Export as FBX file — textures can be embedded"),
+            ('FBX', "FBX (.fbx)", "Export as FBX file - textures can be embedded"),
             (
                 'GLB',
                 "GLB (.glb)",
-                "Export as single binary glTF file — textures embedded",
+                "Export as single binary glTF file - textures embedded",
             ),
             (
                 'GLTF_SEPARATE',
@@ -80,7 +80,7 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
     export_textures: BoolProperty(
         name="Export Textures",
         description="Include textures in the exported file. When disabled, "
-        "the scene file will be much smaller — the Godot importer "
+        "the scene file will be much smaller - the Godot importer "
         "resolves albedo and normal textures from your project's "
         "textures directory using the sidecar material mappings instead",
         default=False,
@@ -95,7 +95,7 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
     export_lights: BoolProperty(
         name="Export Lights",
         description="Include light objects in the exported scene file. "
-        "When disabled, lights are omitted from the GLB/FBX — the Godot "
+        "When disabled, lights are omitted from the GLB/FBX - the Godot "
         "importer constructs them from sidecar data instead (more reliable)",
         default=False,
     )
@@ -164,56 +164,52 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
         with open(sidecar_path, 'w', encoding='utf-8') as f:
             json.dump(sidecar, f, indent=2)
 
-        if self.export_format == 'FBX':
-            bpy.ops.export_scene.fbx(
-                filepath=self.filepath,
-                use_selection=False,
-                use_visible=True,
-                global_scale=self.export_scale,
-                apply_scale_options='FBX_SCALE_ALL',
-                use_mesh_modifiers=self.export_apply_modifiers,
-                # Always keep path_mode='COPY' so material slots are
-                # preserved.  When textures are disabled we just skip
-                # embedding them — materials (names, colors) still export.
-                path_mode='COPY' if self.export_textures else 'AUTO',
-                embed_textures=self.export_textures,
-                bake_anim=False,
-            )
-        elif self.export_format in ('GLB', 'GLTF_SEPARATE'):
-            fmt = 'GLB' if self.export_format == 'GLB' else 'GLTF_SEPARATE'
-            gltf_kwargs = {
-                'filepath': self.filepath,
-                'export_format': fmt,
-                'export_texcoords': True,
-                'export_normals': self.export_normals,
-                'export_lights': self.export_lights,
-                'export_materials': 'EXPORT',
-                'export_apply': self.export_apply_modifiers,
-                'use_selection': False,
-                'use_visible': True,
-            }
-            if not self.export_textures:
-                # Still export materials (names, colors, properties) but
-                # strip texture image data so the GLB/GLTF stays small.
-                # The Godot importer resolves textures from textures_dir
-                # using sidecar mappings instead.
-                #
-                # Blender 3.6+ supports export_image_format='NONE'.
-                # Older versions don't have that property — detect via
-                # the operator's rna and fall back gracefully.
-                op_props = bpy.ops.export_scene.gltf.get_rna_type()
-                if op_props and 'export_image_format' in op_props.properties:
-                    gltf_kwargs['export_image_format'] = 'NONE'
-                else:
-                    # Older Blender: no way to strip images while keeping
-                    # materials, so they'll be included.  The importer
-                    # will still prefer textures_dir originals over the
-                    # embedded copies, so the result is the same — just
-                    # the exported file is larger than necessary.
-                    pass
-            bpy.ops.export_scene.gltf(**gltf_kwargs)
+        # Temporarily hide proxy children so they are excluded from the
+        # scene file export (they are purely visual Blender proxies).
+        hidden_proxies = []
+        for obj in context.scene.objects:
+            if obj.get("anvil_is_proxy_child"):
+                obj.hide_set(True)
+                hidden_proxies.append(obj)
 
-        # Save last export settings to scene props
+        try:
+            if self.export_format == 'FBX':
+                bpy.ops.export_scene.fbx(
+                    filepath=self.filepath,
+                    use_selection=False,
+                    use_visible=True,
+                    global_scale=self.export_scale,
+                    apply_scale_options='FBX_SCALE_ALL',
+                    use_mesh_modifiers=self.export_apply_modifiers,
+                    # Always keep path_mode='COPY' so material slots are
+                    # preserved.  When textures are disabled we just skip
+                    # embedding them - materials (names, colors) still export.
+                    path_mode='COPY' if self.export_textures else 'AUTO',
+                    embed_textures=self.export_textures,
+                    bake_anim=False,
+                )
+            elif self.export_format in ('GLB', 'GLTF_SEPARATE'):
+                fmt = 'GLB' if self.export_format == 'GLB' else 'GLTF_SEPARATE'
+                gltf_kwargs = {
+                    'filepath': self.filepath,
+                    'export_format': fmt,
+                    'export_texcoords': True,
+                    'export_normals': self.export_normals,
+                    'export_lights': self.export_lights,
+                    'export_materials': 'EXPORT',
+                    'export_apply': self.export_apply_modifiers,
+                    'use_selection': False,
+                    'use_visible': True,
+                }
+                if not self.export_textures:
+                    op_props = bpy.ops.export_scene.gltf.get_rna_type()
+                    if op_props and 'export_image_format' in op_props.properties:
+                        gltf_kwargs['export_image_format'] = 'NONE'
+                bpy.ops.export_scene.gltf(**gltf_kwargs)
+        finally:
+            for obj in hidden_proxies:
+                obj.hide_set(False)
+
         props = context.scene.level_design_props
         props.last_level_export_filepath = self.filepath
         props.last_level_export_format = self.export_format
@@ -268,6 +264,8 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
             if not obj.visible_get():
                 continue
             if obj.name.endswith('-col'):
+                continue
+            if obj.get("anvil_is_proxy_child"):
                 continue
 
             col_children = [
@@ -351,13 +349,95 @@ class LEVELDESIGN_OT_export_level(bpy.types.Operator, ExportHelper):
         return lights
 
     def _collect_entities(self, context):
-        """Collect entity data from the scene.
+        """Collect entity/prefab instance data from the scene.
 
-        Returns an empty dict for now — the entity system will be
-        implemented in a future update.
+        Iterates all objects with ``anvil_prefab_type`` set and builds a
+        dict of entity entries keyed by object name.  Each entry contains
+        the prefab type, transform, metadata key/value pairs, and
+        reference-resolution helpers (prefab_refs, prefab_ref_keys,
+        trigger_id_keys, proxy_mesh).
+
+        Returns:
+            Dict mapping object name → entity data dict.
         """
-        # TODO: Collect entity data once entity system is implemented (see EXPORTERTODO.md §3)
-        return {}
+        entities = {}
+        scale = self.export_scale
+
+        for obj in context.scene.objects:
+            ptype = getattr(obj, "anvil_prefab_type", "")
+            if not ptype:
+                continue
+
+            # --- Transform (Z-up, right-handed) -----------------------
+            loc = obj.matrix_world.translation
+            rot = obj.matrix_world.to_euler()
+            position = [loc.x * scale, loc.z * scale, -loc.y * scale]
+            rotation = [math.degrees(rot.x), math.degrees(rot.z), -math.degrees(rot.y)]
+
+            # --- Metadata ---------------------------------------------
+            metadata = {}
+            prefab_refs = []
+            prefab_ref_keys = []
+
+            for entry in obj.anvil_prefab_metadata:
+                fname = entry.field_name
+                ftype = entry.field_type
+
+                if ftype == "STRING":
+                    metadata[fname] = entry.value_string
+                elif ftype == "FLOAT":
+                    metadata[fname] = entry.value_float
+                elif ftype == "INT":
+                    metadata[fname] = entry.value_int
+                elif ftype == "BOOL":
+                    metadata[fname] = entry.value_bool
+                elif ftype == "PREFAB_REF":
+                    # Resolve ref_object pointer to the target's name
+                    ref_name = ""
+                    if entry.ref_object is not None:
+                        ref_name = entry.ref_object.name
+                        prefab_refs.append(ref_name)
+                    metadata[fname] = ref_name
+                    prefab_ref_keys.append(fname)
+                elif ftype == 'PREFAB_REFS_ARRAY':
+                    ref_list = []
+                    for ref_entry in entry.ref_objects:
+                        if ref_entry.ref_object is not None:
+                            prefab_refs.append(ref_entry.ref_object.name)
+                            ref_list.append(ref_entry.ref_object.name)
+                    metadata[fname] = ref_list
+                    prefab_ref_keys.append(fname)
+
+            # --- Proxy mesh -------------------------------------------
+            proxy_mesh_name = None
+            # Look up template to find proxy_mesh reference
+            for tmpl in context.scene.anvil_prefab_templates:
+                if tmpl.template_name == ptype:
+                    if tmpl.proxy_mesh:
+                        if tmpl.proxy_mesh.data:
+                            proxy_mesh_name = tmpl.proxy_mesh.data.name
+                        else:
+                            proxy_mesh_name = tmpl.proxy_mesh.name
+                    break
+
+            entity_entry = {
+                "type": ptype,
+                "position": position,
+                "rotation": rotation,
+                "metadata": metadata,
+            }
+
+            if prefab_refs:
+                entity_entry["prefab_refs"] = prefab_refs
+            if prefab_ref_keys:
+                entity_entry["prefab_ref_keys"] = prefab_ref_keys
+
+            if proxy_mesh_name:
+                entity_entry["proxy_mesh"] = proxy_mesh_name
+
+            entities[obj.name] = entity_entry
+
+        return entities
 
     def _collect_materials(self, context):
         """Collect material-to-texture mappings for the sidecar.

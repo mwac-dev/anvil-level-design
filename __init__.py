@@ -10,16 +10,20 @@ bl_info = {
 
 import bpy
 
-from . import properties
-from . import handlers
-from . import operators
-from . import panels
-from . import workspace
-from . import hotspot_mapping
+from . import (
+    entity_templates,
+    handlers,
+    hotspot_mapping,
+    operators,
+    panels,
+    properties,
+    workspace,
+)
 
 
 class LEVELDESIGN_OT_restore_default_keybindings(bpy.types.Operator):
     """Restore all addon keybindings to their default values"""
+
     bl_idname = "leveldesign.restore_default_keybindings"
     bl_label = "Restore Default Keybindings"
     bl_options = {'REGISTER'}
@@ -109,7 +113,9 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
 
                 for kmi_addon in km_addon.keymap_items:
                     if kmi_addon.idname.startswith("leveldesign."):
-                        base_name = kmi_addon.name if kmi_addon.name else kmi_addon.idname
+                        base_name = (
+                            kmi_addon.name if kmi_addon.name else kmi_addon.idname
+                        )
 
                         # Find the matching user keymap item
                         kmi_user = None
@@ -118,31 +124,53 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
                                 if kmi.idname == kmi_addon.idname:
                                     # For operators with properties, match on properties too
                                     if kmi_addon.idname == "leveldesign.ortho_view":
-                                        if (hasattr(kmi.properties, "view_type") and
-                                            hasattr(kmi_addon.properties, "view_type") and
-                                            kmi.properties.view_type == kmi_addon.properties.view_type):
+                                        if (
+                                            hasattr(kmi.properties, "view_type")
+                                            and hasattr(
+                                                kmi_addon.properties, "view_type"
+                                            )
+                                            and kmi.properties.view_type
+                                            == kmi_addon.properties.view_type
+                                        ):
                                             kmi_user = kmi
                                             break
-                                    elif kmi_addon.idname == "leveldesign.select_linked":
-                                        if (hasattr(kmi.properties, "normal_mode") and
-                                            hasattr(kmi_addon.properties, "normal_mode") and
-                                            kmi.properties.normal_mode == kmi_addon.properties.normal_mode):
+                                    elif (
+                                        kmi_addon.idname == "leveldesign.select_linked"
+                                    ):
+                                        if (
+                                            hasattr(kmi.properties, "normal_mode")
+                                            and hasattr(
+                                                kmi_addon.properties, "normal_mode"
+                                            )
+                                            and kmi.properties.normal_mode
+                                            == kmi_addon.properties.normal_mode
+                                        ):
                                             kmi_user = kmi
                                             break
                                     elif kmi_addon.idname == "leveldesign.align_uv":
-                                        if (hasattr(kmi.properties, "direction") and
-                                            hasattr(kmi_addon.properties, "direction") and
-                                            kmi.properties.direction == kmi_addon.properties.direction):
+                                        if (
+                                            hasattr(kmi.properties, "direction")
+                                            and hasattr(
+                                                kmi_addon.properties, "direction"
+                                            )
+                                            and kmi.properties.direction
+                                            == kmi_addon.properties.direction
+                                        ):
                                             kmi_user = kmi
                                             break
-                                    elif kmi_addon.idname in ("leveldesign.backface_select",
-                                                              "leveldesign.backface_object_select"):
+                                    elif kmi_addon.idname in (
+                                        "leveldesign.backface_select",
+                                        "leveldesign.backface_object_select",
+                                    ):
                                         # Match on extend + loop properties
                                         props_match = True
                                         for prop_name in ("extend", "loop"):
-                                            if (hasattr(kmi_addon.properties, prop_name) and
-                                                hasattr(kmi.properties, prop_name)):
-                                                if getattr(kmi_addon.properties, prop_name) != getattr(kmi.properties, prop_name):
+                                            if hasattr(
+                                                kmi_addon.properties, prop_name
+                                            ) and hasattr(kmi.properties, prop_name):
+                                                if getattr(
+                                                    kmi_addon.properties, prop_name
+                                                ) != getattr(kmi.properties, prop_name):
                                                     props_match = False
                                                     break
                                         if props_match:
@@ -155,17 +183,21 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
                         # Use user keymap item if found, otherwise fall back to addon
                         kmi_display = kmi_user if kmi_user else kmi_addon
 
-                        # Deduplicate walk navigation — show one combined entry for all modes
+                        # Deduplicate walk navigation - show one combined entry for all modes
                         if kmi_addon.idname == "leveldesign.walk_navigation_hold":
                             walk_nav_all_user_kmis.append(kmi_display)
                             if walk_nav_primary_kmi is None:
                                 walk_nav_primary_kmi = kmi_display
                                 category = CATEGORY_MAP.get(kmi_addon.idname, "Other")
-                                categorized_entries[category].append((base_name, km_addon, kmi_display))
+                                categorized_entries[category].append(
+                                    (base_name, km_addon, kmi_display)
+                                )
                             continue
 
                         # Check for property-based differentiation
-                        if kmi_addon.idname == "leveldesign.ortho_view" and hasattr(kmi_addon.properties, "view_type"):
+                        if kmi_addon.idname == "leveldesign.ortho_view" and hasattr(
+                            kmi_addon.properties, "view_type"
+                        ):
                             display_name = f"{base_name} - {kmi_addon.properties.view_type.title()}"
                         elif kmi_addon.idname == "leveldesign.select_linked":
                             mode = getattr(kmi_addon.properties, "normal_mode", "NONE")
@@ -190,11 +222,15 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
                             display_name = f"Select ({suffix})"
                         elif kmi_addon.idname == "leveldesign.backface_object_select":
                             extend = getattr(kmi_addon.properties, "extend", False)
-                            display_name = f"Object Select ({'Extend' if extend else 'Click'})"
+                            display_name = (
+                                f"Object Select ({'Extend' if extend else 'Click'})"
+                            )
                         elif kmi_addon.idname == "leveldesign.face_aligned_project":
                             display_name = "Face Aligned Project"
                         elif kmi_addon.idname == "leveldesign.align_uv":
-                            direction = getattr(kmi_addon.properties, "direction", "CENTER")
+                            direction = getattr(
+                                kmi_addon.properties, "direction", "CENTER"
+                            )
                             display_name = f"UV Align ({direction.title()})"
                         elif kmi_addon.idname == "leveldesign.fit_to_face":
                             display_name = "Fit to Face"
@@ -205,7 +241,9 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
                             display_name = f"{base_name} ({km_addon.name})"
 
                         category = CATEGORY_MAP.get(kmi_addon.idname, "Other")
-                        categorized_entries[category].append((display_name, km_addon, kmi_display))
+                        categorized_entries[category].append(
+                            (display_name, km_addon, kmi_display)
+                        )
 
             # Draw categorized entries
             for category in CATEGORY_ORDER:
@@ -230,18 +268,31 @@ class LevelDesignPreferences(bpy.types.AddonPreferences):
                         continue
                     if kmi.map_type != walk_nav_primary_kmi.map_type:
                         kmi.map_type = walk_nav_primary_kmi.map_type
-                    for attr in ('type', 'value', 'ctrl', 'shift', 'alt', 'oskey', 'active'):
+                    for attr in (
+                        "type",
+                        "value",
+                        "ctrl",
+                        "shift",
+                        "alt",
+                        "oskey",
+                        "active",
+                    ):
                         if getattr(kmi, attr) != getattr(walk_nav_primary_kmi, attr):
                             setattr(kmi, attr, getattr(walk_nav_primary_kmi, attr))
                 from .operators import walk_navigation
+
                 walk_navigation.sync_confirm_key(walk_nav_primary_kmi.type)
 
 
 def register():
-    print("Anvil Level Design: Debug logging is DISABLED (toggle in Anvil Settings > Debug)", flush=True)
+    print(
+        "Anvil Level Design: Debug logging is DISABLED (toggle in Anvil Settings > Debug)",
+        flush=True,
+    )
     bpy.utils.register_class(LEVELDESIGN_OT_restore_default_keybindings)
     bpy.utils.register_class(LevelDesignPreferences)
     properties.register()
+    entity_templates.register()
     handlers.register()
     operators.register()
     panels.register()
@@ -255,6 +306,7 @@ def unregister():
     panels.unregister()
     operators.unregister()
     handlers.unregister()
+    entity_templates.unregister()
     properties.unregister()
     bpy.utils.unregister_class(LevelDesignPreferences)
     bpy.utils.unregister_class(LEVELDESIGN_OT_restore_default_keybindings)

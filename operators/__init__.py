@@ -1,18 +1,21 @@
-from . import texture_apply
-from . import uv_tools
-from . import grid_tools
-from . import walk_navigation
-from . import ortho_navigation
-from . import glb_export
-from . import level_export
-from . import material_tools
-from . import pixels_per_meter
-from . import modal_draw
-from . import cube_cut
-from . import box_builder
-from . import backface_select
-from . import select_linked
-from . import uv_select_invalid
+from . import (
+    backface_select,
+    box_builder,
+    cube_cut,
+    glb_export,
+    grid_tools,
+    level_export,
+    material_tools,
+    modal_draw,
+    ortho_navigation,
+    pixels_per_meter,
+    prefab_ops,
+    select_linked,
+    texture_apply,
+    uv_select_invalid,
+    uv_tools,
+    walk_navigation,
+)
 
 
 def register():
@@ -31,9 +34,11 @@ def register():
     backface_select.register()
     select_linked.register()
     uv_select_invalid.register()
+    prefab_ops.register()
 
 
 def unregister():
+    prefab_ops.unregister()
     uv_select_invalid.unregister()
     select_linked.unregister()
     backface_select.unregister()
